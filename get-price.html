@@ -74,7 +74,12 @@
 <header><a href="/" aria-label="Evergreen Lawn Care home"><picture><source srcset="/img/site-2027/logo-96.webp" type="image/webp"><img src="/img/site-2027/logo-96.png" width="70" height="40" alt="Evergreen Lawn Care"></picture></a><a href="tel:+13524620627">(352) 462-0627</a></header>
 <main>
   <!-- OFF / unavailable -->
-  <section id="v-off" class="card">
+  <!-- LOADING: shown until growth_config answers, so "coming soon" never flashes -->
+  <section id="v-load" class="card">
+    <h1>See your monthly price</h1>
+    <p class="sub">Loading...</p>
+  </section>
+  <section id="v-off" class="card hide">
     <h1>Lawn mowing prices</h1>
     <p class="sub">Online pricing is coming soon. Call or text us and we will give you a price today.</p>
     <a class="call" href="tel:+13524620627">Call (352) 462-0627</a>
@@ -279,7 +284,7 @@
   var S = { flags: null, quote: null, address: '', zip: '', overgrown: '', reason: '', acres: '', photos: [] };
   var $ = function (id) { return document.getElementById(id); };
   var CONV_VIEWS = { 'v-onsite-done': 1, 'v-photo-done': 1, 'v-inv-done': 1 };
-  function show(id) { if (CONV_VIEWS[id] && window.evgConv) window.evgConv(); ['v-off', 'v-start', 'v-instant', 'v-photo', 'v-photo-done', 'v-onsite', 'v-onsite-done', 'v-inv-done', 'v-out', 'v-wait', 'v-wait-done'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); }); window.scrollTo(0, 0); }
+  function show(id) { if (CONV_VIEWS[id] && window.evgConv) window.evgConv(); ['v-load', 'v-off', 'v-start', 'v-instant', 'v-photo', 'v-photo-done', 'v-onsite', 'v-onsite-done', 'v-inv-done', 'v-out', 'v-wait', 'v-wait-done'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); }); window.scrollTo(0, 0); }
   function money(n) { return '$' + (Math.round(n) === n ? n : n.toFixed(2)); }
   function get(params) {
     var u = API + '?' + new URLSearchParams(params).toString();
