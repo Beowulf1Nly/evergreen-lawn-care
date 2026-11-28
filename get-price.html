@@ -62,6 +62,7 @@
   .meas a{font-weight:700;color:var(--gb)}
   .over{margin-top:8px;padding:12px;border-radius:14px;background:#fff8e6;border:1px solid #f0d9a0}.over p{margin:0 0 4px}
   details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;color:var(--m);padding:6px 0}
+  .chk.sms span{font-size:.85rem;color:var(--m)}.chk.sms b{color:var(--ink,#111)}
   .tsum{font-size:.92rem;margin-top:12px}
   .terms{font-size:.88rem;color:var(--m);background:var(--gp);border-radius:12px;padding:12px;margin-top:10px}
   .chk{display:flex;gap:8px;align-items:flex-start;font-weight:500;margin-top:12px}.chk input{margin-top:4px;accent-color:var(--green)}
@@ -139,6 +140,7 @@
       <label for="b-name">Name</label><input id="b-name" type="text" autocomplete="name"/>
       <div class="row"><div><label for="b-email">Email</label><input id="b-email" type="email" autocomplete="email"/></div>
       <div><label for="b-phone">Mobile phone</label><input id="b-phone" type="tel" autocomplete="tel"/></div></div>
+      <label class="chk sms"><input id="b-sms" type="checkbox"/><span><b>Text me about my service</b> (reminders, schedule changes, billing). Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Not required to sign up. <a href="/privacy-policy.html" target="_blank">Privacy</a> &middot; <a href="/terms-of-service.html" target="_blank">Terms</a></span></label>
       <details class="more"><summary>Start date, gate code, referral (optional)</summary>
       <label for="b-start">When would you like to start?</label>
       <select id="b-start"><option>As soon as possible</option><option>Next week</option><option>In 2 weeks or later</option></select>
@@ -474,7 +476,7 @@
     if (!$('b-agree').checked) { e.textContent = 'Please accept the plan terms.'; return; }
     var auto = $('b-autopay').checked;
     var b = $('b-book'); b.disabled = true; b.textContent = auto ? 'Opening checkout...' : 'Signing you up...';
-    get({ action: 'growth_checkout', quoteId: S.quote.quoteId, plan: S.quote.plans[0].id, name: name, email: email, phone: phone, start: $('b-start').value, access: $('b-access').value.trim(), referredBy: $('b-ref').value.trim(), agree: 'yes', autopay: auto ? 'yes' : 'no' }).then(function (r) {
+    get({ action: 'growth_checkout', quoteId: S.quote.quoteId, plan: S.quote.plans[0].id, name: name, email: email, phone: phone, start: $('b-start').value, access: $('b-access').value.trim(), referredBy: $('b-ref').value.trim(), agree: 'yes', autopay: auto ? 'yes' : 'no', smsOptIn: $('b-sms').checked ? 'yes' : 'no' }).then(function (r) {
       if (auto && r && r.success && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) { window.location.assign(r.url); return; }
       if (!auto && r && r.success && r.invoice) {
         var when = r.firstCut ? 'Your first cut is ' + niceDate(r.firstCut) + (r.routeDay ? ' (we mow your street on ' + r.routeDay + 's)' : '') + '. ' : 'We will text you to set your first mow day. ';
