@@ -307,9 +307,10 @@
   var CONV_VIEWS = { 'v-onsite-done': 1, 'v-photo-done': 1, 'v-inv-done': 1 };
   function show(id) { if (CONV_VIEWS[id] && window.evgConv) window.evgConv(); ['v-load', 'v-off', 'v-start', 'v-instant', 'v-photo', 'v-photo-done', 'v-onsite', 'v-onsite-done', 'v-inv-done', 'v-out', 'v-wait', 'v-wait-done'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); }); window.scrollTo(0, 0); }
   function money(n) { return '$' + (Math.round(n) === n ? n : n.toFixed(2)); }
-  function get(params) {
+  function get(params, ms) {
     var u = API + '?' + new URLSearchParams(params).toString();
-    return fetch(u, { method: 'GET' }).then(function (r) { return r.json(); });
+    var ac = (ms && window.AbortController) ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, ms) : 0;
+    return fetch(u, ac ? { method: 'GET', signal: ac.signal } : { method: 'GET' }).then(function (r) { clearTimeout(tm); return r.json(); }, function (err) { clearTimeout(tm); throw err; });
   }
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   // Ad and referral attribution: the page's own URL parameters ride along on the price request and the page-view beacon,
@@ -485,8 +486,16 @@
     if (!$('b-agree').checked) { e.textContent = 'Please accept the plan terms.'; return; }
     var auto = $('b-autopay').checked;
     var b = $('b-book'); b.disabled = true; b.textContent = auto ? 'Opening checkout...' : 'Signing you up...';
-    get({ action: 'growth_checkout', quoteId: S.quote.quoteId, plan: S.quote.plans[0].id, name: name, email: email, phone: phone, start: $('b-start').value, access: $('b-access').value.trim(), referredBy: $('b-ref').value.trim(), agree: 'yes', autopay: auto ? 'yes' : 'no', smsOptIn: $('b-sms').checked ? 'yes' : 'no' }).then(function (r) {
-      if (auto && r && r.success && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) { window.location.assign(r.url); return; }
+    var CK = { action: 'growth_checkout', quoteId: S.quote.quoteId, plan: S.quote.plans[0].id, name: name, email: email, phone: phone, start: $('b-start').value, access: $('b-access').value.trim(), referredBy: $('b-ref').value.trim(), agree: 'yes', autopay: auto ? 'yes' : 'no', smsOptIn: $('b-sms').checked ? 'yes' : 'no' };
+    var slow = setTimeout(function () { if (b.disabled) b.textContent = 'Still opening secure checkout...'; }, 8000);
+    get(CK, 20000).catch(function () { b.textContent = 'Still opening secure checkout...'; return get(CK, 25000); }).then(function (r) {
+      clearTimeout(slow);
+      if (auto && r && r.success && /^https:\/\/checkout\.stripe\.com\//.test(r.url)) {
+        window.location.assign(r.url);
+        // If the browser has not left the page after 3 s, give a link to tap (some phones stall the hand-off).
+        setTimeout(function () { b.textContent = 'Open secure checkout'; b.disabled = false; b.onclick = function (ev) { ev.preventDefault(); window.location.href = r.url; }; e.innerHTML = ''; var a = document.createElement('a'); a.href = r.url; a.textContent = 'Tap here if checkout did not open'; a.style.fontWeight = '700'; e.appendChild(a); }, 3000);
+        return;
+      }
       if (!auto && r && r.success && r.invoice) {
         var when = r.firstCut ? 'Your first cut is ' + niceDate(r.firstCut) + (r.routeDay ? ' (we mow your street on ' + r.routeDay + 's)' : '') + '. ' : 'We will text you to set your first mow day. ';
         $('ivd-msg').textContent = (r.plan || 'Year-Round Lawn Plan') + ' at $' + r.monthly + ' a month. ' + when + 'Nothing is due today. On the day of your first cut we email your first invoice, due in 7 days.';
@@ -495,7 +504,7 @@
       b.disabled = false; setAutopay();
       if (r && r.expired) { e.textContent = 'Your price expired. Check it again.'; setTimeout(function () { show('v-start'); }, 1500); return; }
       e.textContent = (r && r.error) || 'Could not open checkout. Call (352) 462-0627.';
-    }).catch(function () { b.disabled = false; setAutopay(); e.textContent = 'Could not reach us. Nothing was charged. Try again or call (352) 462-0627.'; });
+    }).catch(function () { clearTimeout(slow); b.disabled = false; setAutopay(); e.textContent = 'Could not reach us. Nothing was charged. Try again or call (352) 462-0627.'; });
   });
 
   function renderPhoto(r) {
