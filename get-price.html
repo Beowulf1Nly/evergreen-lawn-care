@@ -138,8 +138,13 @@
     <form id="f-book" class="card hide" autocomplete="on" novalidate>
       <h2 style="font-size:1.2rem">Start service</h2>
       <label for="b-name">Full name</label><input id="b-name" name="name" type="text" autocomplete="name"/>
-      <label for="b-email">Email</label><input id="b-email" name="email" type="email" autocomplete="email"/>
+      <label for="b-email">Email</label><input id="b-email" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off"/>
       <label for="b-phone">Phone</label><input id="b-phone" name="phone" type="tel" autocomplete="tel"/>
+      <!-- Context for Safari: with only name/email/phone, Safari can read the email box as a login field (WebKit bug 245254)
+           and then offers only saved logins + Hide My Email, never the contact-card email. An address in the same form marks
+           it as a contact form. Read-only: the price is for this address. -->
+      <label for="b-addr">Service address</label><input id="b-addr" name="address" type="text" autocomplete="street-address" readonly tabindex="-1" style="color:var(--m)"/>
+      <input id="b-zip" name="postal-code" type="text" autocomplete="postal-code" readonly tabindex="-1" style="color:var(--m);margin-top:8px"/>
       <label class="chk sms"><input id="b-sms" type="checkbox"/><span><b>Text me about my service</b> (reminders, schedule changes, billing). Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. Not required to sign up. <a href="/privacy-policy.html" target="_blank">Privacy</a> &middot; <a href="/terms-of-service.html" target="_blank">Terms</a></span></label>
       <details class="more"><summary>Start date, gate code, referral (optional)</summary>
       <label for="b-start">When would you like to start?</label>
@@ -444,6 +449,7 @@
     $('i-sched').textContent = p.schedule + ' (about ' + p.cutsPerYear + ' cuts a year)';
     $('i-percut').textContent = 'Works out to about ' + money(p.perCut) + ' a cut over the year';
     S.terms = r.terms || ''; S.termsInvoice = r.termsInvoice || r.terms || '';
+    $('b-addr').value = S.address || ''; $('b-zip').value = S.zip || '';
     $('b-autopay').checked = true; setAutopay();
     $('f-book').classList.toggle('hide', !r.selfBook);
     $('i-callbook').classList.toggle('hide', !!r.selfBook);
