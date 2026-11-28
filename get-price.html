@@ -60,6 +60,8 @@
   .meas img{display:block;width:100%;max-width:480px;border-radius:14px;margin-bottom:6px}
   .meas a{font-weight:700;color:var(--gb)}
   .over{margin-top:8px;padding:12px;border-radius:14px;background:#fff8e6;border:1px solid #f0d9a0}.over p{margin:0 0 4px}
+  details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;color:var(--m);padding:6px 0}
+  .tsum{font-size:.92rem;margin-top:12px}
   .terms{font-size:.88rem;color:var(--m);background:var(--gp);border-radius:12px;padding:12px;margin-top:10px}
   .chk{display:flex;gap:8px;align-items:flex-start;font-weight:500;margin-top:12px}.chk input{margin-top:4px;accent-color:var(--green)}
   .hide{display:none}
@@ -118,13 +120,17 @@
       <p id="i-plan" style="font-weight:700;margin-top:4px"></p>
       <p id="i-assume" class="muted hide" style="margin-top:6px">Priced for a lawn that is not overgrown right now. Grass over about 8 inches? <a href="#" id="i-assume-fix">Change my answer</a></p>
       <ul class="facts">
+        <li><b>No charge until your first cut</b></li>
         <li id="i-sched"></li>
-        <li>Same price every month, charged automatically to your card</li>
+        <li>Same price every month. Cancel anytime.</li>
+      </ul>
+      <details class="more"><summary>What's included</summary>
+      <ul class="facts">
         <li>Mow, trim and blow off hard surfaces. Mowing only</li>
         <li id="i-percut"></li>
-        <li><b>No charge until your first cut</b></li>
         <li id="i-catch">Overgrown at the first visit? A one-time catch-up fee applies, starting at $49, confirmed with photos before charging, added to your first month only.</li>
       </ul>
+      </details>
     </div>
     <form id="f-book" class="card hide" novalidate>
       <h2 style="font-size:1.2rem">Start service</h2>
@@ -133,14 +139,17 @@
       <div><label for="b-phone">Mobile phone</label><input id="b-phone" type="tel" autocomplete="tel"/></div></div>
       <label for="b-start">When would you like to start?</label>
       <select id="b-start"><option>As soon as possible</option><option>Next week</option><option>In 2 weeks or later</option></select>
+      <details class="more"><summary>Add a gate code or referral (optional)</summary>
       <label for="b-ref">Who referred you? (optional)</label>
       <input id="b-ref" type="text" maxlength="80" placeholder="Neighbor's name or referral code"/>
       <label for="b-access">Fenced backyard? Gate code or access notes (optional)</label>
       <input id="b-access" type="text" maxlength="300" placeholder="Gate code 1234, side gate on the left, dog inside"/>
+      </details>
       <label class="chk"><input id="b-autopay" type="checkbox" checked/><span><b>Enroll in autopay</b> (card on file, charged automatically each month)</span></label>
       <p class="muted hide" id="b-invnote" style="margin-top:6px">No card needed. We email your invoice each month to the address above, due in 7 days. We may also text it to your mobile.</p>
-      <div class="terms" id="b-terms"></div>
-      <label class="chk"><input id="b-agree" type="checkbox"/><span>I agree to the plan terms above, including automatic monthly renewal until I cancel.</span></label>
+      <p class="tsum" id="b-tsum"></p>
+      <details class="more"><summary>Read the full plan terms</summary><div class="terms" id="b-terms"></div></details>
+      <label class="chk"><input id="b-agree" type="checkbox"/><span>I agree to the plan terms, including automatic monthly renewal until I cancel.</span></label>
       <div id="e-book" class="err" role="alert"></div>
       <button id="b-book" type="submit">Save my card, no charge today</button>
       <p class="muted" id="b-cardnote" style="margin-top:8px;text-align:center">No charge until your first cut. Card details are entered on Stripe's secure page.</p>
@@ -408,7 +417,7 @@
     var ms = r.measured || null;
     $('i-meas').classList.toggle('hide', !ms); $('i-map').classList.add('hide');
     if (ms) {
-      $('i-meas-txt').textContent = 'What we measured: ' + (ms.situs || 'your parcel') + ' \u00b7 ' + ms.acres + ' acre lot \u00b7 about ' + Number(ms.grassSqft || 0).toLocaleString('en-US') + ' sq ft of grass, from the county parcel record. Our crew confirms it at your first visit.';
+      $('i-meas-txt').textContent = (ms.situs || 'Your parcel') + ' \u00b7 ' + ms.acres + ' acre lot. Our crew confirms the size at your first visit.';
       if (/^data:image\/jpeg;base64,/.test(String(ms.mapImg || ''))) { $('i-map').src = ms.mapImg; $('i-map').classList.remove('hide'); }
     }
     $('i-plan').textContent = p.name;
@@ -424,6 +433,10 @@
   function setAutopay() {
     var on = $('b-autopay').checked;
     $('b-terms').textContent = on ? S.terms : S.termsInvoice;
+    var pr = ($('i-price').textContent || '').trim();
+    $('b-tsum').textContent = on
+      ? pr + ' a month, charged on the day of your first cut, then renews every month until you cancel. Cancel anytime by call or text.'
+      : pr + ' a month, invoiced by email each month until you cancel. Cancel anytime by call or text.';
     $('b-cardnote').classList.toggle('hide', !on);
     $('b-invnote').classList.toggle('hide', on);
     $('b-book').textContent = on ? 'Save my card, no charge today' : 'Sign up, invoice me monthly';
