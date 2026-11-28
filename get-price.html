@@ -56,8 +56,9 @@
   .facts li::before{content:"";position:absolute;left:0;top:6px;width:22px;height:22px;border-radius:999px;background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9F25B' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/12px no-repeat}
   .muted{color:var(--m);font-size:.92rem}
   .err{color:#b00020;margin-top:10px;font-weight:600}
+  @keyframes evgspin{to{transform:rotate(360deg)}}.spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--gb);border-radius:50%;animation:evgspin .8s linear infinite;margin-bottom:12px}
   .meas{margin-top:8px;font-size:.9rem;color:var(--m);border-top:1px solid var(--line);padding-top:10px}
-  .meas img{display:block;width:100%;max-width:480px;border-radius:14px;margin-bottom:6px}
+  .meas img{display:block;width:100%;max-width:480px;max-height:170px;object-fit:cover;border-radius:14px;margin-bottom:6px}
   .meas a{font-weight:700;color:var(--gb)}
   .over{margin-top:8px;padding:12px;border-radius:14px;background:#fff8e6;border:1px solid #f0d9a0}.over p{margin:0 0 4px}
   details.more{margin-top:10px}details.more summary{cursor:pointer;font-weight:600;color:var(--m);padding:6px 0}
@@ -78,8 +79,9 @@
   <!-- OFF / unavailable -->
   <!-- LOADING: shown until growth_config answers, so "coming soon" never flashes -->
   <section id="v-load" class="card">
-    <h1>See your monthly price</h1>
-    <p class="sub">Loading...</p>
+    <div class="spin" aria-hidden="true"></div>
+    <h1 id="l-h">Getting your price</h1>
+    <p class="sub" id="l-sub">One moment...</p>
   </section>
   <section id="v-off" class="card hide">
     <h1>Lawn mowing prices</h1>
@@ -115,10 +117,10 @@
       <div id="i-meas" class="meas hide">
         <img id="i-map" class="hide" alt="Satellite view at the county parcel point"/>
         <p id="i-meas-txt"></p>
-        <a href="#" id="i-notmine">Not your lawn, or looks off? Send photos instead</a>
+        <a href="#" id="i-notmine">Looks off? Get a free on-site quote</a>
       </div>
       <p id="i-plan" style="font-weight:700;margin-top:4px"></p>
-      <p id="i-assume" class="muted hide" style="margin-top:6px">Priced for a lawn that is not overgrown right now. Grass over about 8 inches? <a href="#" id="i-assume-fix">Change my answer</a></p>
+      <p id="i-assume" class="muted hide" style="margin-top:6px">Grass over 8 inches right now? <a href="#" id="i-assume-fix">Update the price</a></p>
       <ul class="facts">
         <li><b>No charge until your first cut</b></li>
         <li id="i-sched"></li>
@@ -137,9 +139,9 @@
       <label for="b-name">Name</label><input id="b-name" type="text" autocomplete="name"/>
       <div class="row"><div><label for="b-email">Email</label><input id="b-email" type="email" autocomplete="email"/></div>
       <div><label for="b-phone">Mobile phone</label><input id="b-phone" type="tel" autocomplete="tel"/></div></div>
+      <details class="more"><summary>Start date, gate code, referral (optional)</summary>
       <label for="b-start">When would you like to start?</label>
       <select id="b-start"><option>As soon as possible</option><option>Next week</option><option>In 2 weeks or later</option></select>
-      <details class="more"><summary>Add a gate code or referral (optional)</summary>
       <label for="b-ref">Who referred you? (optional)</label>
       <input id="b-ref" type="text" maxlength="80" placeholder="Neighbor's name or referral code"/>
       <label for="b-access">Fenced backyard? Gate code or access notes (optional)</label>
@@ -316,7 +318,7 @@
     var q = new URLSearchParams(location.search), og = (q.get('overgrown') || '').trim().toLowerCase();
     return { address: (q.get('address') || '').trim().slice(0, 200), zip: (q.get('zip') || '').replace(/\D/g, '').slice(0, 5), overgrown: /^(yes|no)$/.test(og) ? og : '' };
   })();
-  var AUTO = false;
+  var AUTO = false, PRE = null;
 
   // (retell-2027's prefill() for the phone agent's emailed link is covered by PF above: same ?address=&zip=.)
   // Front-end switch first: while false NOTHING is requested, not even the config.
@@ -354,11 +356,21 @@
       $('i-lot').textContent = r.town + ' \u00b7 Priced at your free on-site quote';
       $('b-name').value = r.name || ''; $('b-email').value = r.email || ''; $('b-phone').value = r.phone || '';
     }).catch(function () { show('v-off'); });
-  } else get({ action: 'growth_config' }).then(function (c) {
+  } else (function () {
+    var hasAddr = PF.address && /^\d{5}$/.test(PF.zip);
+    if (hasAddr) {
+      $('l-sub').textContent = 'Looking up the county record for ' + PF.address + '. This takes a few seconds.';
+      var og0 = PF.overgrown || 'no';
+      PRE = { k: PF.address + '|' + PF.zip + '|' + og0, p: get(withAttr({ action: 'growth_price', address: PF.address, zip: PF.zip, overgrown: og0 })) };
+      PRE.p.catch(function () {});
+    }
+    return get({ action: 'growth_config' });
+  })().then(function (c) {
     S.flags = (c && c.flags) || {};
     areaCopy(c && c.towns);   // EXTRA ZIPS (backend EVG_EXTRA_ZIPS): unset = page copy untouched
-    if (S.flags.onsiteQuote) { $('i-notmine').textContent = 'Not your lawn, or looks off? Get a free on-site quote instead'; $('i-over-crew').textContent = 'Our crew confirms the catch-up fee at your first visit, before anything is charged. Nothing is charged until then.'; }
-    if (S.flags.instantPrice) { show('v-start'); autoPrice(); } else show('v-off');
+    if (S.flags.onsiteQuote) { $('i-notmine').textContent = 'Looks off? Get a free on-site quote'; $('i-over-crew').textContent = 'Our crew confirms the catch-up fee at your first visit, before anything is charged. Nothing is charged until then.'; }
+    if (!S.flags.instantPrice) return show('v-off');
+    if (PF.address && /^\d{5}$/.test(PF.zip)) autoPrice(); else show('v-start');
   }).catch(function () { show('v-off'); });
   // Address and ZIP came from the site's address form: ask for the price right away. If the overgrown question was
   // not answered, the price is for a lawn that is not overgrown, and the result says so with a link to change it.
@@ -383,7 +395,9 @@
     if (!o) { e.textContent = 'Tell us whether the grass is overgrown.'; return; }
     S.address = addr; S.zip = zip; S.overgrown = o.value; S.assumed = AUTO; AUTO = false;
     var b = $('b-price'); b.disabled = true; b.textContent = 'Looking up your lot...';
-    get(withAttr({ action: 'growth_price', address: addr, zip: zip, overgrown: o.value })).then(function (r) {
+    var key = addr + '|' + zip + '|' + o.value, req = (PRE && PRE.k === key) ? PRE.p : get(withAttr({ action: 'growth_price', address: addr, zip: zip, overgrown: o.value }));
+    PRE = null;
+    req.then(function (r) {
       b.disabled = false; b.textContent = 'Show my price';
       if (!r) throw new Error('x');
       if (r.route === 'instant') return renderInstant(r);
@@ -391,8 +405,8 @@
       if (r.route === 'out_of_area' && r.waitlist) return renderWait(r);
       if (r.route === 'out_of_area') return show('v-out');
       if (r.route === 'off') return show('v-off');
-      e.textContent = r.error || 'Something went wrong. Call (352) 462-0627.';
-    }).catch(function () { b.disabled = false; b.textContent = 'Show my price'; e.textContent = 'Could not reach us. Try again or call (352) 462-0627.'; });
+      show('v-start'); e.textContent = r.error || 'Something went wrong. Call (352) 462-0627.';
+    }).catch(function () { b.disabled = false; b.textContent = 'Show my price'; show('v-start'); e.textContent = 'Could not reach us. Try again or call (352) 462-0627.'; });
   });
 
   function renderInstant(r) {
@@ -420,7 +434,11 @@
       $('i-meas-txt').textContent = (ms.situs || 'Your parcel') + ' \u00b7 ' + ms.acres + ' acre lot. Our crew confirms the size at your first visit.';
       if (/^data:image\/jpeg;base64,/.test(String(ms.mapImg || ''))) { $('i-map').src = ms.mapImg; $('i-map').classList.remove('hide'); }
     }
-    $('i-plan').textContent = p.name;
+    $('i-plan').textContent = ''; $('i-plan').classList.add('hide');
+    // Lean header: address line, big price, map, one size line. (yard / grass lines folded into the size line.)
+    $('i-yard').classList.add('hide'); $('i-grass').classList.add('hide');
+    $('i-lot').textContent = (S.address ? S.address + ' \u00b7 ' : '') + r.town;
+    if (ms) $('i-meas-txt').textContent = (y && y.grassSqft ? 'About ' + Number(y.grassSqft).toLocaleString('en-US') + ' sq ft of grass on a ' : 'A ') + ms.acres + ' acre lot, from the county record.';
     $('i-sched').textContent = p.schedule + ' (about ' + p.cutsPerYear + ' cuts a year)';
     $('i-percut').textContent = 'Works out to about ' + money(p.perCut) + ' a cut over the year';
     S.terms = r.terms || ''; S.termsInvoice = r.termsInvoice || r.terms || '';
