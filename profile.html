@@ -1692,8 +1692,10 @@ function bookingCardHTML(b, isUpcoming) {
   // Invoice was sent but customer hasn't paid yet
   const isInvoiced = !isPaid && !!b.invoiced && String(b.invoiced).trim() !== '';
 
-  const chipClass = isPaid ? 'chip-paid' : (isInvoiced ? 'chip-invoiced' : (isDone ? 'chip-done' : 'chip-unpaid'));
-  const chipText  = isPaid ? '✅ Paid' : (isInvoiced ? '📄 Invoiced' : (isDone ? '✓ Done' : 'Pending'));
+  // Plan visits are billed monthly, never per visit: show the plan, not Paid/Pending (2026-11-29)
+  const _planVisit = /monthly plan/i.test(String(b.frequency || '')) || /year-round/i.test(String(b.service || ''));
+  const chipClass = _planVisit ? 'chip-done' : (isPaid ? 'chip-paid' : (isInvoiced ? 'chip-invoiced' : (isDone ? 'chip-done' : 'chip-unpaid')));
+  const chipText  = _planVisit ? (isDone ? '✓ Done' : 'In your plan') : (isPaid ? '✅ Paid' : (isInvoiced ? '📄 Invoiced' : (isDone ? '✓ Done' : 'Pending')));
 
   const isFreeMow      = b.frequency === 'Free Mow';
   const isQuoteVisit   = /quote/i.test(String(b.frequency||'')) || /quote/i.test(String(b.price||''));
